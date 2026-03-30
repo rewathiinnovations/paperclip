@@ -146,3 +146,37 @@ A change is done when all are true:
 2. Typecheck, tests, and build pass
 3. Contracts are synced across db/shared/server/ui
 4. Docs updated when behavior or commands change
+
+## Cursor Cloud specific instructions
+
+### Services
+
+| Service | How to run | Port | Notes |
+|---|---|---|---|
+| API + UI (dev) | `pnpm dev` | 3100 | Starts Express API + Vite UI middleware + embedded PGlite. No external DB needed. |
+
+### Running the dev server
+
+- `pnpm dev` starts everything in one process (API server, UI via Vite dev middleware, embedded PostgreSQL).
+- Leave `DATABASE_URL` unset to use embedded PGlite — no Docker or external Postgres required.
+- Health check: `curl http://localhost:3100/api/health` should return `{"status":"ok",...}`.
+- The server applies pending DB migrations automatically on startup.
+
+### Verification commands
+
+See `AGENTS.md` §7 for the canonical trio:
+
+```sh
+pnpm -r typecheck
+pnpm test:run
+pnpm build
+```
+
+- There is no separate `lint` script; `pnpm -r typecheck` is the primary static-analysis gate.
+- One test (`company-portability > infers portable git metadata…`) may fail in CI/cloud environments due to the git remote URL containing an access token instead of the plain HTTPS URL. This is a known environment-specific issue, not a code bug.
+
+### Gotchas
+
+- After `pnpm install`, plugin SDK `dist/` bin warnings are expected until the first `pnpm build` (or `pnpm dev`, which auto-builds the SDK).
+- The lockfile (`pnpm-lock.yaml`) is CI-owned — do **not** commit it in PRs (see `doc/DEVELOPING.md` §Dependency Lockfile Policy).
+- To reset local dev data: `rm -rf ~/.paperclip/instances/default/db && pnpm dev`.
